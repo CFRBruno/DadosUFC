@@ -837,3 +837,19 @@ button.chip-btn.chip-style { border-color: #8b6ee6; background: #2a1f4d; box-sha
 .rv-tags { margin: 8px 0 0 28px; display: flex; flex-wrap: wrap; gap: 6px; }
 .rv-tags span { font-size: 11px; color: var(--muted); border: 1px solid var(--border-strong); border-radius: 99px; padding: 1px 8px; }
 @media (max-width: 599px) { .rv-list p, .rv-tags { margin-left: 0; } .rv-list li, .rv-event > summary { padding-left: 14px; padding-right: 14px; } }
+
+/* Celular: o grid do hero não pode crescer além da tela por causa de textos sem quebra (cards de eventos) */
+.hero .container { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 960px) { .hero .container { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } }
+.hero .container > * { min-width: 0; }
+.hero-events, .he-card, .he-head, .he-titles { min-width: 0; max-width: 100%; }
+.grid-2 > *, .grid-3 > *, .grid-4 > * { min-width: 0; }
+@media (max-width: 899px) { .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 420px) {
+  .site-header .bar { gap: 8px; }
+  .logo { font-size: 17px; gap: 7px; letter-spacing: 0.03em; }
+  .logo svg { width: 22px; height: 22px; }
+  .header-cta { padding-left: 12px; padding-right: 12px; font-size: 11px; letter-spacing: 0.06em; }
+}
+.fighter-card, .tl-info, .tl-head { min-width: 0; }
+.fighter-card .meta .chip, .tl-badges .chip { max-width: 100%; white-space: normal; }

@@ -83,7 +83,7 @@
 .heat-panel { background: #0f1626; border: 1px solid #1c2740; border-radius: 20px; padding: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
 .heat-hd { display: flex; justify-content: space-between; font: 600 12.5px var(--font-mono); color: #93a0b8; margin-bottom: 12px; }
 .heat-table { display: grid; gap: 6px; }
-.rowline { display: grid; grid-template-columns: 78px repeat(var(--n), 1fr); gap: 6px; align-items: stretch; }
+.rowline { display: grid; grid-template-columns: 78px repeat(var(--n), minmax(0, 1fr)); gap: 6px; align-items: stretch; }
 .rh { align-self: center; font: 600 11.5px var(--font-mono); color: #93a0b8; text-align: right; padding-right: 4px; }
 .hc { aspect-ratio: 1.12; border: 0; border-radius: 9px; font: 800 clamp(11px, 1.6vw, 15px) var(--font-mono); color: rgba(8, 12, 24, .88); cursor: pointer; opacity: 0; transform: scale(.7); transition: transform .25s var(--ease-spring), box-shadow .25s, filter .25s, opacity .5s; }
 .hc.in { opacity: 1; transform: none; }
