@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { QuickSearch } from './components/fighters';
 import { Icon, Logo } from './components/ui';
-import { useMeta } from './lib/data';
+import { useEvents, useMeta } from './lib/data';
 import { fmtDate } from './lib/format';
 import Home from './pages/Home';
 import Fighters from './pages/Fighters';
@@ -20,7 +20,8 @@ import Infograficos from './pages/Infograficos';
 import OfficialRanking from './pages/OfficialRanking';
 import Favoritos from './pages/Favoritos';
 import Prospects from './pages/Prospects';
-import { useFavorites } from './lib/favorites';
+import { getMyState, setWatched, useFavorites } from './lib/favorites';
+import { useCloud } from './lib/cloud';
 import MyArea from './pages/MyArea';
 import Account from './components/Account';
 
@@ -67,7 +68,23 @@ function useInstall() {
   };
 }
 
+/** Migração única: quem marcou lutas achando que marcava eventos tem o card inteiro marcado (eventos com alguma luta assistida). */
+function useMigrateWatchedEvents() {
+  const events = useEvents().data;
+  const cloud = useCloud();
+  useEffect(() => {
+    const KEY = 'dadosufc-mig-eventos-v1';
+    try { if (localStorage.getItem(KEY)) return; } catch { return; }
+    if (!events || !cloud.ready || (cloud.user && cloud.sync !== 'saved')) return;
+    const w = getMyState().watched;
+    const ids = events.past.filter((e) => e.fights.some((f) => f.id in w)).flatMap((e) => e.fights.map((f) => f.id));
+    if (ids.length) setWatched(ids, true);
+    try { localStorage.setItem(KEY, '1'); } catch { /* ignora */ }
+  }, [events, cloud.ready, cloud.user, cloud.sync]);
+}
+
 export default function App() {
+  useMigrateWatchedEvents();
   const pwa = useInstall();
   const favCount = (() => { const f = useFavorites(); return f.fighters.length + f.events.length; })();
   const { pathname } = useLocation();

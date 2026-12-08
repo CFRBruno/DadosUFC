@@ -15,10 +15,20 @@ export function WatchFight({ id, label }: { id: string; label: string }) {
 }
 
 /** "Assisti o card inteiro": marca/desmarca todas as lutas do evento */
-export function WatchCard({ fights }: { fights: EventFight[] }) {
+export function WatchCard({ fights, compact = false }: { fights: EventFight[]; compact?: boolean }) {
   const w = useWatched();
   const n = fights.filter((f) => f.id in w).length;
   const all = fights.length > 0 && n === fights.length;
+  if (compact) {
+    return (
+      <button type="button" className={`watch-ico ${all ? 'on' : n ? 'part' : ''}`} aria-pressed={all}
+        title={all ? 'Card completo assistido (toque para desmarcar)' : n ? `${n} de ${fights.length} lutas assistidas · toque para marcar o card todo` : 'Marcar card completo como assistido'}
+        aria-label={all ? 'Desmarcar card como assistido' : 'Marcar card completo como assistido'}
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setWatched(fights.map((f) => f.id), !all); }}>
+        <Eye />
+      </button>
+    );
+  }
   return (
     <button type="button" className={`watch-btn card ${all ? 'on' : n ? 'part' : ''}`} aria-pressed={all}
       onClick={() => setWatched(fights.map((f) => f.id), !all)}>

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ResultBoutRow, UpcomingBoutRow } from '../components/events';
 import FavButton from '../components/FavButton';
-import { useFavorites } from '../lib/favorites';
+import { useFavorites, useWatched } from '../lib/favorites';
+import { WatchCard } from '../components/Watch';
 import { ErrorBox, Icon, LiveDot, Loading } from '../components/ui';
 import { currentBout, liveOf, useLive } from '../lib/live';
 import { shortName } from '../lib/compare';
@@ -171,10 +172,14 @@ function EventItem({ e, open, onToggle, isNext, byId }: { e: EventInfo; open: bo
   const favEvent = useFavorites().events.includes(e.id);
   const count = e.upcoming ? e.bouts.length : e.fights.length;
   const isLive = useLive().liveEvents.has(e.id.replace(/^espn-/, ''));
+  const w = useWatched();
+  const seenN = e.upcoming ? 0 : e.fights.filter((f) => f.id in w).length;
+  const seenAll = seenN > 0 && seenN === e.fights.length;
   const prospects = e.upcoming ? new Set(e.bouts.flatMap((b) => [b.a.id, b.b.id]).filter((id): id is string => !!id && !!byId.get(id)?.prospect)).size : 0;
   return (
-    <div className={`tl-item ${open ? 'open' : ''} ${e.upcoming ? 'upcoming' : ''} ${favEvent ? 'is-fav' : ''}`}>
+    <div className={`tl-item ${open ? 'open' : ''} ${e.upcoming ? 'upcoming' : ''} ${favEvent ? 'is-fav' : ''} ${seenAll ? 'seen-all' : seenN ? 'seen-part' : ''}`}>
       <FavButton kind="events" id={e.id} name={e.name} className="corner" />
+      {!e.upcoming && e.fights.length > 0 && <WatchCard fights={e.fights} compact />}
       <button className="tl-head" onClick={onToggle} aria-expanded={open} aria-controls={panelId}>
         <div className="tl-date">
           {e.date ? (
@@ -193,6 +198,7 @@ function EventItem({ e, open, onToggle, isNext, byId }: { e: EventInfo; open: bo
             {e.upcoming && !isNext && !e.concluded && <span className="chip chip-up">Em breve</span>}
             {e.concluded && !isLive && <span className="chip">Realizado · estatísticas em breve</span>}
             {!e.upcoming && <span className="chip">Realizado</span>}
+            {seenAll ? <span className="chip chip-seen">✓ Assistido</span> : seenN > 0 ? <span className="chip chip-seen part">{seenN} de {e.fights.length} vistas</span> : null}
             <span className="note">{count} luta{count === 1 ? '' : 's'}</span>
             {prospects > 0 && <span className="prospect-tag" style={{ marginLeft: 0 }} title="Lutadores prospectos neste card">{prospects} prospecto{prospects === 1 ? '' : 's'}</span>}
           </div>
