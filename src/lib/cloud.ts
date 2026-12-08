@@ -35,7 +35,18 @@ async function push(uid: string) {
     await F.setDoc(F.doc(db, 'users', uid), { ...payload(s), updatedAt: F.serverTimestamp() });
     lastSent = body;
     set({ sync: 'saved', error: null });
-  } catch (e) { set({ sync: 'error', error: (e as Error).message }); }
+  } catch (e) {
+    if ((e as { code?: string }).code === 'permission-denied') { await denied(); return; }
+    set({ sync: 'error', error: (e as Error).message });
+  }
+}
+
+/** conta que não é a autorizada pelas regras do Firestore: sai e avisa */
+async function denied() {
+  const { auth, A } = await load();
+  unsubDoc?.(); unsubDoc = null;
+  await A.signOut(auth);
+  set({ user: null, ready: true, sync: 'idle', error: 'Esta conta não tem acesso. O login é restrito ao dono do site.' });
 }
 
 async function attach(u: { uid: string; displayName: string | null; email: string | null; photoURL: string | null }) {
@@ -50,7 +61,10 @@ async function attach(u: { uid: string; displayName: string | null; email: strin
     replaceMyState(merged);
     lastSent = '';
     await push(u.uid);
-  } catch (e) { set({ sync: 'error', error: (e as Error).message }); }
+  } catch (e) {
+    if ((e as { code?: string }).code === 'permission-denied') { await denied(); return; }
+    set({ sync: 'error', error: (e as Error).message });
+  }
   unsubDoc?.();
   unsubDoc = F.onSnapshot(ref, (s) => {
     if (s.metadata.hasPendingWrites || !s.exists()) return;

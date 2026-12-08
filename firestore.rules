@@ -1,10 +1,12 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // cada pessoa lê e grava só o próprio documento
+    // só o dono do site (e-mail abaixo) lê e grava, e só o próprio documento
     match /users/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if request.auth != null && request.auth.uid == uid
+      allow read, write: if request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'SEU_EMAIL@gmail.com'
         && request.resource.size() < 500000;
     }
   }
