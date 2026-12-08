@@ -1,3 +1,4 @@
+import { WatchFight } from './Watch';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { modelFavorite, modelHit } from '../lib/hits';
@@ -105,6 +106,7 @@ export function ResultBoutRow({ f }: { f: EventFight }) {
               {hit ? '✓ Modelo acertou' : '✗ Modelo errou'} · {Math.round(fav.p * 100)}%
             </span>
           )}
+          <WatchFight id={f.id} label={`${f.a.name} contra ${f.b.name}`} />
           {url && <Link to={url} style={{ color: 'var(--brand)' }}>Estatísticas →</Link>}
         </span>
       </div>

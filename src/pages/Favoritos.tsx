@@ -22,7 +22,7 @@ export default function Favoritos() {
       <div className="page-head">
         <span className="eyebrow">Só seus</span>
         <h1 style={{ marginTop: 8 }}>Favoritos <span className="gold-star">★</span></h1>
-        <p>Os lutadores e eventos que você marcou com a estrela. Ficam guardados só neste aparelho. Quando um deles aparece nos próximos eventos da tela inicial, ganha destaque dourado.</p>
+        <p>Os lutadores e eventos que você marcou com a estrela. Ficam guardados neste aparelho e, se você entrar com o Google, também na sua conta. Quando um deles aparece nos próximos eventos da tela inicial, ganha destaque dourado.</p>
       </div>
       {empty && <div className="empty">Nada por aqui ainda. Toque na estrela de um lutador (na lista ou no perfil) ou de um evento para guardá-lo.<p style={{ marginTop: 12 }}><Link to="/lutadores" className="btn btn-outline">Ver lutadores</Link></p></div>}
       {evs.length > 0 && (

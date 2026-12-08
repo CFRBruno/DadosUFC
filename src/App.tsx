@@ -21,6 +21,8 @@ import OfficialRanking from './pages/OfficialRanking';
 import Favoritos from './pages/Favoritos';
 import Prospects from './pages/Prospects';
 import { useFavorites } from './lib/favorites';
+import MyArea from './pages/MyArea';
+import Account from './components/Account';
 
 type Nav = { to: string; label: string; icon: Parameters<typeof Icon>[0]['name']; end?: boolean };
 const NAV: Nav[] = [
@@ -33,6 +35,7 @@ const NAV: Nav[] = [
   { to: '/cinturoes', label: 'Cinturões', icon: 'belt' },
   { to: '/infograficos', label: 'Infográficos', icon: 'chart' },
   { to: '/modelo', label: 'Modelo', icon: 'chart' },
+  { to: '/minha-area', label: 'Minha área', icon: 'users' },
 ];
 // no celular: 4 atalhos fixos + "Mais"
 const MOBILE_MAIN = ['/', '/lutadores', '/comparar', '/eventos'];
@@ -130,6 +133,7 @@ export default function App() {
           <button className="search-btn" onClick={() => setSearchOpen(true)} aria-label="Buscar lutador" title="Buscar lutador (Ctrl+K ou /)">
             <Icon name="search" />
           </button>
+          <Account compact />
           <Link to="/comparar" className="btn btn-primary btn-sm header-cta">Comparar</Link>
         </div>
       </header>
@@ -145,6 +149,7 @@ export default function App() {
           <Route path="/ranking/estatisticas" element={<Ranking />} />
           <Route path="/ranking/zebras" element={<Upsets />} />
           <Route path="/favoritos" element={<Favoritos />} />
+          <Route path="/minha-area" element={<MyArea />} />
           <Route path="/ranking/ufc" element={<Navigate to="/ranking" replace />} />
           <Route path="/ranking/elo" element={<EloPeaks />} />
           <Route path="/infograficos" element={<Infograficos />} />

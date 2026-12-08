@@ -1,3 +1,4 @@
+import { WatchCard } from '../components/Watch';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import EventForecast from '../components/EventForecast';
@@ -53,6 +54,7 @@ export default function EventPage() {
         {liveEvents.has(ev.id.replace(/^espn-/, '')) && <div style={{ marginTop: 6 }}><LiveDot label="Evento ao vivo" /></div>}
         <h1 style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>{ev.name} <FavButton kind="events" id={ev.id} name={ev.name} className="big" /></h1>
         <p>{ev.location}{ev.source === 'manual' ? ' · card cadastrado manualmente' : ''}</p>
+        {!ev.upcoming && ev.fights.length > 0 && <div style={{ marginTop: 14 }}><WatchCard fights={ev.fights} /></div>}
       </div>
       {ev.upcoming && ev.bouts.length > 0 && (
         <div className="filters" style={{ justifyContent: 'center' }}>
