@@ -41,7 +41,7 @@ export default function Events() {
     return order === 'recentes' ? all.reverse() : all;
   }, [data, filter, order]);
 
-  const nextId = data?.upcoming[0]?.id ?? null;
+  const nextId = data?.upcoming.find((e) => !e.concluded)?.id ?? null;
 
   // grupos por mês
   const groups = useMemo(() => {
@@ -190,7 +190,8 @@ function EventItem({ e, open, onToggle, isNext, byId }: { e: EventInfo; open: bo
           <div className="tl-badges">
             {isLive && <LiveDot />}
             {isNext && !isLive && <span className="chip chip-red">Próximo</span>}
-            {e.upcoming && !isNext && <span className="chip chip-up">Em breve</span>}
+            {e.upcoming && !isNext && !e.concluded && <span className="chip chip-up">Em breve</span>}
+            {e.concluded && !isLive && <span className="chip">Realizado · estatísticas em breve</span>}
             {!e.upcoming && <span className="chip">Realizado</span>}
             <span className="note">{count} luta{count === 1 ? '' : 's'}</span>
             {prospects > 0 && <span className="prospect-tag" style={{ marginLeft: 0 }} title="Lutadores prospectos neste card">{prospects} prospecto{prospects === 1 ? '' : 's'}</span>}

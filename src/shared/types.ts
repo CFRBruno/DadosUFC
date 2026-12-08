@@ -303,6 +303,8 @@ export interface EventInfo {
   fights: EventFight[];
   bouts: UpcomingBout[];
   source?: string;
+  /** já aconteceu, mas o UFCStats ainda não publicou as lutas (resultados vêm da ESPN) */
+  concluded?: boolean;
 }
 
 export interface Meta {

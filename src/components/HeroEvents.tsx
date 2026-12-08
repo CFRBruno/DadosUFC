@@ -62,7 +62,7 @@ export default function HeroEvents() {
     const byId = new Map(fighters.map((f) => [f.id, f]));
     const elo = (id: string | null) => (id ? byId.get(id)?.elo ?? 1500 : 1500);
     const favIds = new Set(fav.fighters);
-    return events.upcoming.filter((e) => e.bouts.length).slice(0, 3).map((e) => {
+    return events.upcoming.filter((e) => e.bouts.length && !e.concluded).slice(0, 3).map((e) => {
       const favFighters = [...new Set(e.bouts.flatMap((b) => [b.a, b.b]).filter((x) => x.id && favIds.has(x.id)).map((x) => x.name))];
       return { e, bouts: pickBouts(e, elo, favIds), favFighters, favEvent: fav.events.includes(e.id) };
     });

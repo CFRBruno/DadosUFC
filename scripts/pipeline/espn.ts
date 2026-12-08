@@ -72,9 +72,11 @@ const WC: Record<string, string> = {
 };
 
 /** Converte eventos agendados da ESPN no mesmo formato do coletor do UFCStats. */
+const RECENT_DAYS = 10;
 export function espnUpcoming(data: EspnData, today: string): ScrapedEvent[] {
   return data.events
-    .filter((e) => e.status.type.name !== 'STATUS_FINAL' && e.date.slice(0, 10) >= today)
+    // inclui eventos que acabaram há poucos dias: o espelho do UFCStats demora a publicar o resultado
+    .filter((e) => e.date.slice(0, 10) >= new Date(Date.parse(today) - RECENT_DAYS * 864e5).toISOString().slice(0, 10) && (e.status.type.name !== 'STATUS_FINAL' || e.date.slice(0, 10) < today))
     .map((e) => {
       const v = e.venues?.[0];
       const loc = [v?.address?.city, v?.address?.state, v?.address?.country].filter(Boolean).join(', ');

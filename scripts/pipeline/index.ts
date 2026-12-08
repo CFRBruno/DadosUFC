@@ -227,7 +227,8 @@ async function main() {
   };
   const debutants = new Map<string, string>();
   for (const ev of upcoming.sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999'))) {
-    if (ev.date && ev.date < today) continue;
+    // evento já realizado só fica aqui enquanto o UFCStats não publicou as lutas (até 10 dias)
+    if (ev.date && ev.date < today && (fightsByDate.has(ev.date) || Date.parse(today) - Date.parse(ev.date) > 10 * 864e5)) continue;
     const bouts: UpcomingBout[] = [];
     for (const [order, bt] of ev.bouts.entries()) {
       const wc = parseWeightClass(bt.weightClass || '');
@@ -253,7 +254,7 @@ async function main() {
       if (!nextBout.has(ia)) nextBout.set(ia, bout);
       if (!nextBout.has(ib)) nextBout.set(ib, bout);
     }
-    upcomingEvents.push({ id: ev.id, name: ev.name, date: ev.date, location: ev.location, upcoming: true, fights: [], bouts, source: (ev as { source?: string }).source });
+    upcomingEvents.push({ id: ev.id, name: ev.name, date: ev.date, location: ev.location, upcoming: true, fights: [], bouts, source: (ev as { source?: string }).source, ...(ev.date && ev.date < today ? { concluded: true } : {}) });
   }
 
   // estreantes (próximos eventos): cartel deles também

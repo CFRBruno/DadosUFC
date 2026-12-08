@@ -52,7 +52,7 @@ export default function Home() {
   const fighters = useFighters().data;
   const events = useRecentEvents().data;
   const byId = useMemo(() => new Map((fighters ?? []).map((f) => [f.id, f])), [fighters]);
-  const nextEvent = events?.upcoming[0];
+  const nextEvent = events?.upcoming.find((e) => !e.concluded);
   const lastEvent = events?.past[0];
 
   const board = useOfficialBoard().data;
