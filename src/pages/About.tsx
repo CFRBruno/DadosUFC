@@ -4,6 +4,8 @@ import { useEvents, useMeta, useModel } from '../lib/data';
 import { eventScore } from '../lib/hits';
 import { fmtDate, fmtPct } from '../lib/format';
 import { FACTOR_LABEL } from '../shared/model2';
+import { useJson } from '../lib/data';
+import type { ModelReview, ReviewEvent } from '../shared/types';
 
 export default function About() {
   const { data: model, error } = useModel();
@@ -85,7 +87,68 @@ export default function About() {
           <li>MMA é um esporte de alta variância: mesmo a melhor previsão erra cerca de 1 em cada 3 lutas.</li>
         </ul>
       </div>
+
+      <ReviewSection />
     </div>
+  );
+}
+
+function ReviewSection() {
+  const { data: rv } = useJson<ModelReview>('model-review.json');
+  if (!rv || !rv.events.length) return null;
+  return (
+    <section className="review" aria-labelledby="rev-h">
+      <div className="panel-title left" id="rev-h" style={{ marginTop: 28 }}>Revisão dos últimos {rv.window} eventos</div>
+      <p className="note">
+        Depois de cada evento, o modelo compara o que previu com o que aconteceu e escreve por que acertou ou errou. A janela anda sozinha: o evento mais novo entra e o mais antigo sai.
+        Nestes {rv.window} eventos: <b>{rv.totals.hits} acertos em {rv.totals.n} lutas</b> ({fmtPct(rv.totals.hits / rv.totals.n, 0)}), contra {rv.totals.expected.toFixed(1).replace('.', ',')} esperados pelas próprias probabilidades.
+      </p>
+      {rv.patterns.length > 0 && (
+        <div className="panel review-patterns">
+          <div className="panel-title left" style={{ fontSize: 14 }}>O que se repete</div>
+          <ul>
+            {rv.patterns.map((x) => (
+              <li key={x.title} className={x.kind}>
+                <span className="rv-badge">{x.kind === 'idea' ? 'Hipótese' : 'Leitura'}</span>
+                <b>{x.title}{/[?!]$/.test(x.title) ? '' : '.'}</b> {x.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {rv.events.map((e, i) => <ReviewEventCard key={e.id} e={e} open={i === 0} />)}
+      <p className="note" style={{ marginTop: 12 }}>{rv.note}</p>
+    </section>
+  );
+}
+
+function ReviewEventCard({ e, open }: { e: ReviewEvent; open: boolean }) {
+  const misses = e.fights.filter((f) => !f.hit).length;
+  return (
+    <details className="rv-event panel" open={open}>
+      <summary>
+        <span className="rv-name">{e.name}</span>
+        <span className="rv-date">{fmtDate(e.date)}</span>
+        <span className="rv-score"><b>{e.hits}</b>/{e.n} <i>{misses ? `${misses} erro${misses > 1 ? 's' : ''}` : 'perfeito'}</i></span>
+      </summary>
+      <p className="note rv-sum">{e.summary}</p>
+      <ul className="rv-list">
+        {e.fights.map((f) => (
+          <li key={f.id} className={f.hit ? 'hit' : 'miss'}>
+            <div className="rv-head">
+              <span className="rv-mark" aria-label={f.hit ? 'Acertou' : 'Errou'}>{f.hit ? '✓' : '✗'}</span>
+              <span className="rv-names">
+                <span className={f.winner === 0 ? 'w' : ''}>{f.a[0]}</span> <em>×</em> <span className={f.winner === 1 ? 'w' : ''}>{f.b[0]}</span>
+                {f.title && <span className="rv-tag">cinturão</span>}
+              </span>
+              <span className="rv-pick">previu {f[f.pick === 0 ? 'a' : 'b'][0]} · {fmtPct(f.p, 0)}</span>
+            </div>
+            <p>{f.why}</p>
+            {f.tags.length > 0 && <div className="rv-tags">{f.tags.map((t) => <span key={t}>{t}</span>)}</div>}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

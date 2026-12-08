@@ -19,6 +19,7 @@ import { loadOdds, marketLookup, updateOdds } from './odds';
 import { loadStatus, updateStatus } from './status';
 import { loadSegments } from './segments';
 import { computeProspects } from './prospects';
+import { buildReview } from './review';
 import { trainModel2, type MethodInfo } from './train';
 import { fetchMirror, fetchUpcoming, rawExists, RAW_DIR, type ScrapedEvent } from './fetch';
 import { classifyStyle, computeForm, computePercentiles, computeRates, makePercentiler, styleShift, recentStreak, strengthsWeaknesses } from './insights';
@@ -555,6 +556,11 @@ async function main() {
     });
   }
   await writeFile(path.join(OUT, 'upsets.json'), JSON.stringify(upsets));
+  {
+    const review = buildReview(fights, { v2: trained.v2, samples: new Map(feat.samples.map((x) => [x.id, x])), pOos: trained.pOos, zOos: trained.zOos, marketOf, slugOf });
+    await writeFile(path.join(OUT, 'model-review.json'), JSON.stringify(review));
+    console.log(`  Revisão do modelo: ${review.events.length} eventos, ${review.totals.hits}/${review.totals.n} acertos`);
+  }
   // infográficos: métodos por ano, finalizações por categoria e confronto entre estilos (estilo atual de cada lutador)
   {
     const yearly = new Map<number, { n: number; ko: number; sub: number; dec: number; oth: number; sec: number; five: number; w: number }>();

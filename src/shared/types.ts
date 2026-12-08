@@ -411,3 +411,35 @@ export interface InfographicsData {
   /** matrix[categoria ou "ALL"][estilo da linha][estilo da coluna]: lutas, vitórias da linha e vitórias da linha por método */
   matrix: Record<string, Record<string, Record<string, { n: number; w: number; ko: number; sub: number; dec: number }>>>;
 }
+
+// --- Revisão do modelo (últimos eventos) ---------------------------------------------
+export interface ReviewFight {
+  id: string;
+  a: [name: string, slug: string | null];
+  b: [name: string, slug: string | null];
+  pick: 0 | 1;               // quem o modelo escolheu
+  p: number;                 // probabilidade dada ao escolhido
+  winner: 0 | 1;
+  hit: boolean;
+  method: string;
+  round: number;
+  time: string;
+  title: boolean;
+  conf: 'alta' | 'neutra' | 'baixa';
+  market: number | null;     // probabilidade do mercado para o escolhido
+  stats: number | null;      // probabilidade só com estatísticas para o escolhido
+  pro: string[];             // fatores que mais favoreciam o escolhido
+  con: string[];             // fatores que favoreciam o rival
+  tags: string[];
+  why: string;
+}
+export interface ReviewEvent { id: string; name: string; date: string; n: number; hits: number; expected: number; summary: string; fights: ReviewFight[] }
+export interface ReviewPattern { kind: 'info' | 'idea'; title: string; text: string }
+export interface ModelReview {
+  updated: string;
+  window: number;
+  totals: { n: number; hits: number; expected: number };
+  note: string;
+  events: ReviewEvent[];
+  patterns: ReviewPattern[];
+}

@@ -801,3 +801,39 @@ button.chip-btn.chip-style { border-color: #8b6ee6; background: #2a1f4d; box-sha
 .ls-round { display: flex; gap: 10px; padding: 3px 0; color: var(--text-2); }
 .ls-round b { color: var(--text); min-width: 28px; }
 .ls-note { margin-top: 8px; font-size: 11.5px; }
+
+/* Revisão do modelo (aba Modelo) */
+.review .note { margin: 6px 0 14px; line-height: 1.5; }
+.review-patterns { margin-bottom: 14px; }
+.review-patterns ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.review-patterns li { font-size: 14px; line-height: 1.55; color: var(--text-2); padding-left: 12px; border-left: 2px solid var(--border-strong); }
+.review-patterns li.idea { border-left-color: var(--sub); }
+.review-patterns li b { color: var(--text); }
+.rv-badge { display: inline-block; margin-right: 8px; padding: 1px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: var(--surface-3); color: var(--muted); }
+.review-patterns li.idea .rv-badge { background: rgba(154, 108, 240, .18); color: var(--sub); }
+.rv-event { margin-top: 10px; padding: 0; }
+.rv-event > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 14px 18px; }
+.rv-event > summary::-webkit-details-marker { display: none; }
+.rv-name { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 15px; flex: 1 1 220px; }
+.rv-date { color: var(--muted); font-size: 12.5px; }
+.rv-score { font-size: 15px; color: var(--text-2); }
+.rv-score b { color: var(--win); font-size: 18px; }
+.rv-score i { font-style: normal; color: var(--muted); font-size: 12px; margin-left: 4px; }
+.rv-sum { padding: 0 18px; }
+.rv-list { list-style: none; margin: 0; padding: 0 0 6px; }
+.rv-list li { padding: 12px 18px; border-top: 1px solid var(--border); }
+.rv-list li.miss { background: rgba(239, 68, 68, .06); box-shadow: inset 3px 0 0 var(--loss); }
+.rv-list li.hit { box-shadow: inset 3px 0 0 rgba(34, 197, 94, .55); }
+.rv-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.rv-mark { font-weight: 800; width: 18px; }
+.hit .rv-mark { color: var(--win); } .miss .rv-mark { color: var(--loss); }
+.rv-names { font-weight: 600; flex: 1 1 240px; }
+.rv-names em { color: var(--muted); font-style: normal; margin: 0 2px; }
+.rv-names .w { color: var(--text); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.rv-names span:not(.w):not(.rv-tag) { color: var(--text-2); font-weight: 500; }
+.rv-tag { margin-left: 8px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); border: 1px solid var(--brand-dim); border-radius: 3px; padding: 0 5px; }
+.rv-pick { font-size: 12.5px; color: var(--muted); }
+.rv-list p { margin: 6px 0 0 28px; font-size: 13.5px; line-height: 1.55; color: var(--text-2); }
+.rv-tags { margin: 8px 0 0 28px; display: flex; flex-wrap: wrap; gap: 6px; }
+.rv-tags span { font-size: 11px; color: var(--muted); border: 1px solid var(--border-strong); border-radius: 99px; padding: 1px 8px; }
+@media (max-width: 599px) { .rv-list p, .rv-tags { margin-left: 0; } .rv-list li, .rv-event > summary { padding-left: 14px; padding-right: 14px; } }
