@@ -952,3 +952,4 @@ button.chip-btn.chip-style { border-color: #8b6ee6; background: #2a1f4d; box-sha
 .seq-panel p { font-size: 14px; line-height: 1.6; color: var(--text-2); }
 .seq-panel b { color: var(--text); }
 .div-head b em { font-style: normal; margin-left: 10px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-2); font-size: 12px; }
+.impact-detail { min-height: 42px; margin-top: 8px; font-size: 13.5px; line-height: 1.5; }

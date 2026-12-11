@@ -240,3 +240,83 @@ export function EloChart({ history, fights }: { history: [string, number][]; fig
     </div>
   );
 }
+
+// ---------------------------------------------------------------------------
+// Impacto de cada resultado: resultado menos o esperado (chance pré-luta do modelo, com o mercado quando havia)
+// ---------------------------------------------------------------------------
+const impactOf = (f: FightEntry): number | null => {
+  if (!f.pred || f.result === 'NC') return null;
+  return (f.result === 'W' ? 1 : f.result === 'L' ? 0 : 0.5) - f.pred.p;
+};
+const impactLabel = (v: number) => {
+  const a = Math.abs(v);
+  const k = a >= 0.7 ? 'muito' : a >= 0.45 ? 'bem' : a >= 0.2 ? 'um pouco' : 'nada';
+  if (v >= 0) return k === 'nada' ? 'Vitória esperada' : k === 'muito' ? 'Grande vitória (zebra)' : k === 'bem' ? 'Vitória de peso' : 'Vitória acima do esperado';
+  return k === 'nada' ? 'Derrota esperada' : k === 'muito' ? 'Grande derrota (queda de favorito)' : k === 'bem' ? 'Derrota pesada' : 'Derrota acima do esperado';
+};
+
+export function ImpactChart({ fights }: { fights: FightEntry[] }) {
+  const asc = useMemo(() => [...fights].reverse().filter((f) => f.result !== 'NC'), [fights]);
+  const [sel, setSel] = useState<number | null>(null);
+  const W = 720, H = 240, pl = 12, pr = 12, pt = 16, pb = 26;
+  const withPred = asc.filter((f) => f.pred).length;
+  if (asc.length < 2 || withPred < 2) return <div className="note">Poucas lutas com previsão para mostrar o impacto de cada resultado.</div>;
+  const mid = pt + (H - pt - pb) / 2, half = (H - pt - pb) / 2 - 4;
+  const slot = (W - pl - pr) / asc.length;
+  const bw = Math.min(26, slot * 0.7);
+  const cx = (i: number) => pl + slot * (i + 0.5);
+  const pick = (e: React.PointerEvent) => {
+    const r = (e.currentTarget as SVGElement).getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * W;
+    setSel(Math.max(0, Math.min(asc.length - 1, Math.floor((px - pl) / slot))));
+  };
+  const f = sel != null ? asc[sel] : null;
+  const v = f ? impactOf(f) : null;
+  const years: { i: number; y: string }[] = [];
+  asc.forEach((x, i) => { const y = x.date.slice(0, 4); if (i === 0 || asc[i - 1].date.slice(0, 4) !== y) years.push({ i, y }); });
+  const yStep = Math.ceil(years.length / 9);
+  return (
+    <div className="chart-wrap">
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', touchAction: 'pan-y' }} onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setSel(null)} role="img" aria-label="Impacto de cada resultado: vitórias de azarão para cima, derrotas de favorito para baixo">
+        <line x1={pl} x2={W - pr} y1={mid} y2={mid} stroke="#3a3a3a" />
+        {[0.5, -0.5].map((g) => <line key={g} x1={pl} x2={W - pr} y1={mid - g * half * 2} y2={mid - g * half * 2} stroke="#1f1f1f" strokeDasharray="3 4" />)}
+        <text x={pl + 2} y={pt + 8} fontSize="10.5" fill="#6b7280">vitória inesperada ↑</text>
+        <text x={pl + 2} y={H - pb - 4} fontSize="10.5" fill="#6b7280">derrota inesperada ↓</text>
+        {asc.map((x, i) => {
+          const val = impactOf(x);
+          const win = x.result === 'W', draw = x.result === 'D';
+          const col = draw ? '#a1a1aa' : win ? 'var(--win)' : 'var(--loss)';
+          const on = sel === i;
+          if (val == null) return <circle key={x.id} cx={cx(i)} cy={mid} r={3} fill="none" stroke="#555" />;
+          const h = Math.max(2, Math.abs(val) * half * 2);
+          const up = val >= 0;
+          return (
+            <g key={x.id} opacity={sel != null && !on ? 0.55 : 1}>
+              <rect x={cx(i) - bw / 2} y={up ? mid - h : mid} width={bw} height={h} rx={3} fill={col} fillOpacity={0.35 + 0.65 * Math.min(1, Math.abs(val) / 0.8)} stroke={on ? '#fff' : 'none'} />
+              {x.title && <circle cx={cx(i)} cy={up ? mid - h - 7 : mid + h + 7} r={3.2} fill="#f2c94c" />}
+            </g>
+          );
+        })}
+        {years.filter((_, k) => k % yStep === 0).map(({ i, y }) => <text key={y} x={cx(i)} y={H - 6} textAnchor="middle" fontSize="11" fill="#7c7c82">{y}</text>)}
+        <rect x={pl} y={pt} width={W - pl - pr} height={H - pt - pb} fill="transparent" />
+      </svg>
+      <div className="impact-detail" aria-live="polite">
+        {f ? (
+          <>
+            <b>{f.result === 'W' ? 'Venceu' : f.result === 'L' ? 'Perdeu para' : 'Empatou com'} {f.opponent.name}</b>
+            <span className="note"> · {fmtDate(f.date)}{f.title ? ' · cinturão' : ''}</span>
+            {f.pred && v != null
+              ? <div>{impactLabel(v)} · chance pré-luta {fmtPct(f.pred.p, 0)} · impacto <b style={{ color: v >= 0 ? 'var(--win)' : 'var(--loss)' }}>{v >= 0 ? '+' : '−'}{Math.round(Math.abs(v) * 100)}</b></div>
+              : <div className="note">Sem previsão para esta luta (anterior a 2015).</div>}
+          </>
+        ) : <span className="note">Passe o mouse ou toque numa barra para ver a luta.</span>}
+      </div>
+      <div className="legend" style={{ marginTop: 6 }}>
+        <span><i style={{ background: 'var(--win)' }} />Vitória (quanto mais improvável, maior a barra)</span>
+        <span><i style={{ background: 'var(--loss)' }} />Derrota (quanto mais favorito, maior a barra)</span>
+        <span><i style={{ background: '#f2c94c', borderRadius: '50%' }} />Cinturão</span>
+      </div>
+      <p className="note" style={{ marginTop: 6 }}>Impacto = resultado (1 vitória, 0 derrota) menos a chance que o modelo dava antes da luta (com as odds de mercado quando existiam). Vencer como azarão de 20% vale +80; perder como favorito de 85% vale −85; vencer como grande favorito vale pouco.</p>
+    </div>
+  );
+}

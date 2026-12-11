@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { BodyMap, EloChart, MethodBlock, MethodLegend, SimpleBars } from '../components/charts';
+import { BodyMap, EloChart, ImpactChart, MethodBlock, MethodLegend, SimpleBars } from '../components/charts';
 import { compareUrl } from '../components/events';
 import FavButton from '../components/FavButton';
 import { FightRow, OfficialChip, tierOf } from '../components/fighters';
@@ -254,6 +254,11 @@ function Profile({ f }: { f: FighterDetail }) {
           <div className="panel" style={{ marginTop: 16 }}>
             <div className="panel-title left">Evolução do rating Elo</div>
             <EloChart history={f.eloHistory} fights={f.fights} />
+          </div>
+
+          <div className="panel" style={{ marginTop: 16 }}>
+            <div className="panel-title left">Peso de cada resultado</div>
+            <ImpactChart fights={f.fights} />
           </div>
 
           <div className="section-title">
