@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FightEntry, MethodBreakdown } from '../shared/types';
 import { fmtDate, fmtPct } from '../lib/format';
 import { Icon } from './ui';
@@ -258,46 +258,76 @@ const impactLabel = (v: number) => {
 export function ImpactChart({ fights }: { fights: FightEntry[] }) {
   const asc = useMemo(() => [...fights].reverse().filter((f) => f.result !== 'NC'), [fights]);
   const [sel, setSel] = useState<number | null>(null);
-  const W = 720, H = 240, pl = 12, pr = 12, pt = 16, pb = 26;
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 600);
+  useEffect(() => { const on = () => setNarrow(window.innerWidth < 600); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
+  const W = narrow ? 380 : 720, H = narrow ? 260 : 250, pl = 40, pr = 12, pt = 18, pb = 28;
   const withPred = asc.filter((f) => f.pred).length;
   if (asc.length < 2 || withPred < 2) return <div className="note">Poucas lutas com previsão para mostrar o impacto de cada resultado.</div>;
-  const mid = pt + (H - pt - pb) / 2, half = (H - pt - pb) / 2 - 4;
+  const mid = pt + (H - pt - pb) / 2, half = (H - pt - pb) / 2 - 10;
   const slot = (W - pl - pr) / asc.length;
-  const bw = Math.min(26, slot * 0.7);
+  const bw = Math.max(3, Math.min(9, slot * 0.34));
   const cx = (i: number) => pl + slot * (i + 0.5);
+  const vals = asc.map(impactOf);
+  const yOf = (v: number) => mid - v * half;
   const pick = (e: React.PointerEvent) => {
     const r = (e.currentTarget as SVGElement).getBoundingClientRect();
     const px = ((e.clientX - r.left) / r.width) * W;
     setSel(Math.max(0, Math.min(asc.length - 1, Math.floor((px - pl) / slot))));
   };
   const f = sel != null ? asc[sel] : null;
-  const v = f ? impactOf(f) : null;
+  const v = sel != null ? vals[sel] : null;
   const years: { i: number; y: string }[] = [];
   asc.forEach((x, i) => { const y = x.date.slice(0, 4); if (i === 0 || asc[i - 1].date.slice(0, 4) !== y) years.push({ i, y }); });
-  const yStep = Math.ceil(years.length / 9);
+  const shownYears: typeof years = [];
+  for (const yr of years) { const last = shownYears[shownYears.length - 1]; if (!last || cx(yr.i) - cx(last.i) >= 46) shownYears.push(yr); }
+  // destaques: a vitória mais surpreendente e a derrota mais pesada
+  let topWin = -1, topLoss = -1;
+  vals.forEach((x, i) => { if (x == null) return; if (x > 0.25 && (topWin < 0 || x > (vals[topWin] as number))) topWin = i; if (x < -0.25 && (topLoss < 0 || x < (vals[topLoss] as number))) topLoss = i; });
+  const surname = (n: string) => n.split(' ').slice(-1)[0];
+  const colorOf = (x: FightEntry) => (x.result === 'W' ? '#34d27b' : x.result === 'L' ? '#f0525a' : '#a1a1aa');
   return (
     <div className="chart-wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', touchAction: 'pan-y' }} onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setSel(null)} role="img" aria-label="Impacto de cada resultado: vitórias de azarão para cima, derrotas de favorito para baixo">
-        <line x1={pl} x2={W - pr} y1={mid} y2={mid} stroke="#3a3a3a" />
-        {[0.5, -0.5].map((g) => <line key={g} x1={pl} x2={W - pr} y1={mid - g * half * 2} y2={mid - g * half * 2} stroke="#1f1f1f" strokeDasharray="3 4" />)}
-        <text x={pl + 2} y={pt + 8} fontSize="10.5" fill="#6b7280">vitória inesperada ↑</text>
-        <text x={pl + 2} y={H - pb - 4} fontSize="10.5" fill="#6b7280">derrota inesperada ↓</text>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', touchAction: 'pan-y' }} onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setSel(null)} role="img" aria-label="Peso de cada resultado: vitórias de azarão para cima, derrotas de favorito para baixo">
+        <defs>
+          <linearGradient id="imp-w" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#34d27b" stopOpacity="0.05" /><stop offset="1" stopColor="#34d27b" stopOpacity="0.95" /></linearGradient>
+          <linearGradient id="imp-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f0525a" stopOpacity="0.05" /><stop offset="1" stopColor="#f0525a" stopOpacity="0.95" /></linearGradient>
+          <linearGradient id="imp-d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a1a1aa" stopOpacity="0.05" /><stop offset="1" stopColor="#a1a1aa" stopOpacity="0.8" /></linearGradient>
+          <filter id="imp-glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" /></filter>
+        </defs>
+        {[1, 0.5, -0.5, -1].map((g) => (
+          <g key={g}>
+            <line x1={pl} x2={W - pr} y1={yOf(g)} y2={yOf(g)} stroke="#1c1c1c" strokeDasharray="2 5" />
+            <text x={pl - 8} y={yOf(g) + 3.5} textAnchor="end" fontSize="10" fill="#5f5f66">{g > 0 ? '+' : '−'}{Math.abs(g) * 100}</text>
+          </g>
+        ))}
+        <line x1={pl} x2={W - pr} y1={mid} y2={mid} stroke="#4a4a4f" strokeWidth="1" />
+        <text x={pl - 8} y={mid + 3.5} textAnchor="end" fontSize="10" fill="#8a8a90">0</text>
+        {sel != null && <rect x={cx(sel) - slot / 2} y={pt - 6} width={slot} height={H - pt - pb + 12} rx={4} fill="#ffffff" fillOpacity="0.045" />}
         {asc.map((x, i) => {
-          const val = impactOf(x);
-          const win = x.result === 'W', draw = x.result === 'D';
-          const col = draw ? '#a1a1aa' : win ? 'var(--win)' : 'var(--loss)';
+          const val = vals[i];
+          const col = colorOf(x);
           const on = sel === i;
-          if (val == null) return <circle key={x.id} cx={cx(i)} cy={mid} r={3} fill="none" stroke="#555" />;
-          const h = Math.max(2, Math.abs(val) * half * 2);
+          if (val == null) return <circle key={x.id} cx={cx(i)} cy={mid} r={2.2} fill="none" stroke="#4a4a4f" />;
           const up = val >= 0;
+          const tip = yOf(val);
+          const h = Math.max(3, Math.abs(tip - mid));
+          const big = Math.abs(val) >= 0.6;
+          const grad = x.result === 'D' ? 'url(#imp-d)' : up ? 'url(#imp-w)' : 'url(#imp-l)';
           return (
-            <g key={x.id} opacity={sel != null && !on ? 0.55 : 1}>
-              <rect x={cx(i) - bw / 2} y={up ? mid - h : mid} width={bw} height={h} rx={3} fill={col} fillOpacity={0.35 + 0.65 * Math.min(1, Math.abs(val) / 0.8)} stroke={on ? '#fff' : 'none'} />
-              {x.title && <circle cx={cx(i)} cy={up ? mid - h - 7 : mid + h + 7} r={3.2} fill="#f2c94c" />}
+            <g key={x.id} opacity={sel != null && !on ? 0.5 : 1}>
+              <rect x={cx(i) - bw / 2} y={up ? mid - h : mid} width={bw} height={h} rx={bw / 2} fill={grad} />
+              {big && <circle cx={cx(i)} cy={tip} r={6} fill={col} opacity="0.55" filter="url(#imp-glow)" />}
+              <circle cx={cx(i)} cy={tip} r={on ? 4.6 : 3.4} fill={col} stroke="#0b0b0c" strokeWidth="1.5" />
+              {x.title && <circle cx={cx(i)} cy={tip} r={on ? 7.4 : 6.2} fill="none" stroke="#f2c94c" strokeWidth="1.3" />}
             </g>
           );
         })}
-        {years.filter((_, k) => k % yStep === 0).map(({ i, y }) => <text key={y} x={cx(i)} y={H - 6} textAnchor="middle" fontSize="11" fill="#7c7c82">{y}</text>)}
+        {[topWin, topLoss].filter((i) => i >= 0).map((i) => {
+          const val = vals[i] as number;
+          const tx = Math.max(pl + 24, Math.min(W - pr - 24, cx(i)));
+          return <text key={i} x={tx} y={val >= 0 ? yOf(val) - 11 : yOf(val) + 19} textAnchor="middle" fontSize="10.5" fontWeight="600" fill={val >= 0 ? '#86efac' : '#fca5a5'}>{surname(asc[i].opponent.name)}</text>;
+        })}
+        {shownYears.map(({ i, y }) => <text key={y} x={cx(i)} y={H - 8} textAnchor="middle" fontSize="10.5" fill="#6b6b72">{y}</text>)}
         <rect x={pl} y={pt} width={W - pl - pr} height={H - pt - pb} fill="transparent" />
       </svg>
       <div className="impact-detail" aria-live="polite">
@@ -306,15 +336,15 @@ export function ImpactChart({ fights }: { fights: FightEntry[] }) {
             <b>{f.result === 'W' ? 'Venceu' : f.result === 'L' ? 'Perdeu para' : 'Empatou com'} {f.opponent.name}</b>
             <span className="note"> · {fmtDate(f.date)}{f.title ? ' · cinturão' : ''}</span>
             {f.pred && v != null
-              ? <div>{impactLabel(v)} · chance pré-luta {fmtPct(f.pred.p, 0)} · impacto <b style={{ color: v >= 0 ? 'var(--win)' : 'var(--loss)' }}>{v >= 0 ? '+' : '−'}{Math.round(Math.abs(v) * 100)}</b></div>
+              ? <div>{impactLabel(v)} · chance pré-luta {fmtPct(f.pred.p, 0)} · impacto <b style={{ color: v >= 0 ? '#34d27b' : '#f0525a' }}>{v >= 0 ? '+' : '−'}{Math.round(Math.abs(v) * 100)}</b></div>
               : <div className="note">Sem previsão para esta luta (anterior a 2015).</div>}
           </>
         ) : <span className="note">Passe o mouse ou toque numa barra para ver a luta.</span>}
       </div>
       <div className="legend" style={{ marginTop: 6 }}>
-        <span><i style={{ background: 'var(--win)' }} />Vitória (quanto mais improvável, maior a barra)</span>
-        <span><i style={{ background: 'var(--loss)' }} />Derrota (quanto mais favorito, maior a barra)</span>
-        <span><i style={{ background: '#f2c94c', borderRadius: '50%' }} />Cinturão</span>
+        <span><i style={{ background: '#34d27b', borderRadius: '50%' }} />Vitória: quanto mais improvável, mais alto</span>
+        <span><i style={{ background: '#f0525a', borderRadius: '50%' }} />Derrota: quanto mais favorito, mais fundo</span>
+        <span><i style={{ background: 'transparent', border: '1.5px solid #f2c94c', borderRadius: '50%' }} />Cinturão</span>
       </div>
       <p className="note" style={{ marginTop: 6 }}>Impacto = resultado (1 vitória, 0 derrota) menos a chance que o modelo dava antes da luta (com as odds de mercado quando existiam). Vencer como azarão de 20% vale +80; perder como favorito de 85% vale −85; vencer como grande favorito vale pouco.</p>
     </div>
