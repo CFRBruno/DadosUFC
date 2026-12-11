@@ -88,6 +88,20 @@ export interface FightSide {
   rounds: [StatLine, StatLine][];
 }
 
+/** Quem era o adversário na data da luta (só o que já se sabia antes dela, exceto os títulos fora do UFC, que são o total atual). */
+export interface FightCtx {
+  /** posição do Elo do adversário entre os lutadores em ação nos 2 anos anteriores (0–1; 0,9 = entre os 10% melhores) */
+  pct: number;
+  /** lutas do adversário no UFC antes desta */
+  n: number;
+  /** adversário era campeão do UFC na data (atual), já tinha sido (ex) ou nunca (null) */
+  champ: 'atual' | 'ex' | null;
+  /** disputas de cinturão do adversário no UFC antes desta */
+  tf: number;
+  /** vitórias do adversário em disputas de cinturão fora do UFC (ESPN; total atual) */
+  out: number | null;
+}
+
 export interface FightEntry {
   id: string;
   date: string;
@@ -115,6 +129,8 @@ export interface FightEntry {
   stats: FightSide | null;
   /** previsão feita ANTES da luta (modelo treinado só com lutas anteriores), do ponto de vista do lutador da página */
   pred?: FightPred;
+  /** contexto do adversário na época da luta */
+  ctx?: FightCtx;
   /** pontuação de cada jurado (total da luta) nas decisões, quando disponível */
   judges?: { name: string; me: number; opp: number }[];
 }

@@ -657,6 +657,44 @@ async function main() {
     const real = d.titleReigns.filter((t) => t.kind === 'champion' && t.division !== 'BMF');
     d.champ = real.some((t) => t.end === null) ? 'atual' : real.length ? 'ex' : null;
   }
+  // contexto de cada luta: quem era o adversário na época (nível pelo Elo, títulos, experiência)
+  {
+    const pts: { t: number; e: number }[] = [];
+    for (const f of fights) {
+      const s = proc.snapshots.get(f.id);
+      if (!s) continue;
+      const t = Date.parse(f.date);
+      pts.push({ t, e: s.eloBefore[0] }, { t, e: s.eloBefore[1] });
+    }
+    pts.sort((a, b) => a.t - b.t);
+    const lb = (t: number) => { let lo = 0, hi = pts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (pts[m].t < t) lo = m + 1; else hi = m; } return lo; };
+    const WIN = 730 * 864e5;
+    const pctAt = (t: number, elo: number) => {
+      const a = lb(t - WIN), b = lb(t + 1);
+      if (b - a < 50) return null;
+      let below = 0;
+      for (let k = a; k < b; k++) if (pts[k].e < elo) below++;
+      return below / (b - a);
+    };
+    for (const d of details) {
+      for (const x of d.fights) {
+        const od = detailById.get(x.opponent.id);
+        if (!od) continue;
+        const pct = pctAt(Date.parse(x.date), x.oppEloBefore);
+        if (pct == null) continue;
+        const reigns = od.titleReigns.filter((t) => t.kind === 'champion' && t.division !== 'BMF');
+        const at = reigns.some((t) => t.start <= x.date && (t.end == null || t.end >= x.date));
+        const before = reigns.some((t) => t.start < x.date);
+        x.ctx = {
+          pct: Math.round(pct * 100) / 100,
+          n: od.fights.filter((y) => y.date < x.date).length,
+          champ: at ? 'atual' : before ? 'ex' : null,
+          tf: od.fights.filter((y) => y.title && y.date < x.date).length,
+          out: od.titlesOutside,
+        };
+      }
+    }
+  }
 
   const summaries: FighterSummary[] = details
     .map(({ id, slug, name, nickname, division, women, record, elo, lastFight, age, style, streak, upcoming, active, photo, photoPage, country, flag, photoLocal, official, champ, ufcStatus, prospect }) => ({

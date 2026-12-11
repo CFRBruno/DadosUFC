@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { BodyMap, EloChart, MethodBlock, MethodLegend, SimpleBars } from '../components/charts';
 import { compareUrl } from '../components/events';
 import FavButton from '../components/FavButton';
-import { FightRow, OfficialChip } from '../components/fighters';
+import { FightRow, OfficialChip, tierOf } from '../components/fighters';
 import { Avatar, CountUp, ErrorBox, Flag, Icon, Loading } from '../components/ui';
 import { useFighter } from '../lib/data';
 import { rankingUrl } from '../lib/rankingStats';
@@ -260,6 +260,7 @@ function Profile({ f }: { f: FighterDetail }) {
             <h2>Histórico no UFC</h2>
             <span className="note">{f.fights.length} lutas</span>
           </div>
+          <StreakPanels fights={f.fights} />
           {divisionCounts(f.fights).length > 1 && (
             <div className="div-summary" aria-label="Lutas por categoria de peso">
               {divisionCounts(f.fights).map((d) => <span key={d.division} className="chip">{divisionName(d.division)} <b>{d.n}</b></span>)}
@@ -291,6 +292,51 @@ function Profile({ f }: { f: FighterDetail }) {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** Quem ficou para trás na sequência atual de vitórias: nível dos rivais e papel (favorito/azarão) em cada luta. */
+function StreakPanels({ fights }: { fights: FighterDetail['fights'] }) {
+  const cur: FighterDetail['fights'] = [];
+  for (const x of fights) { if (x.result === 'W') cur.push(x); else break; }
+  // maior sequência de vitórias da carreira no UFC (a lista vem da mais recente para a mais antiga)
+  let best: FighterDetail['fights'] = [], run: FighterDetail['fights'] = [];
+  for (const x of fights) {
+    if (x.result === 'W') { run.push(x); if (run.length > best.length) best = [...run]; } else if (x.result !== 'NC') run = [];
+  }
+  const sameAsCur = best.length > 0 && best[0] === cur[0];
+  return (
+    <>
+      {cur.length >= 3 && <StreakPanel run={cur} title={`Sequência atual: ${cur.length} vitórias seguidas`} />}
+      {best.length >= 4 && !sameAsCur && <StreakPanel run={best} title={`Maior sequência: ${best.length} vitórias seguidas (${best[best.length - 1].date.slice(0, 4)}–${best[0].date.slice(0, 4)})`} />}
+    </>
+  );
+}
+
+function StreakPanel({ run, title }: { run: FighterDetail['fights']; title: string }) {
+  const ko = run.filter((x) => x.method === 'KO').length, sub = run.filter((x) => x.method === 'SUB').length, dec = run.filter((x) => x.method === 'DEC').length;
+  const r1 = run.filter((x) => (x.method === 'KO' || x.method === 'SUB') && x.endRound === 1).length;
+  const how = [ko && `${ko} por KO/TKO`, sub && `${sub} por finalização`, dec && `${dec} por decisão`].filter(Boolean).join(', ');
+  const withCtx = run.filter((x) => x.ctx);
+  const tiers = { elite: 0, forte: 0, medio: 0, fraco: 0 };
+  for (const x of withCtx) tiers[tierOf(x.ctx!.pct).tone]++;
+  const avg = withCtx.length ? withCtx.reduce((s, x) => s + x.ctx!.pct, 0) / withCtx.length : null;
+  const withPred = run.filter((x) => x.pred);
+  const fav = withPred.filter((x) => x.pred!.p >= 0.55).length, dog = withPred.filter((x) => x.pred!.p <= 0.45).length;
+  const best = [...withCtx].sort((a, b) => b.ctx!.pct - a.ctx!.pct).slice(0, 3);
+  const ex = withCtx.filter((x) => x.ctx!.champ || x.ctx!.tf > 0).length;
+  const tierTxt = ([['elite', 'de elite'], ['forte', 'fortes'], ['medio', 'medianos'], ['fraco', 'abaixo da média']] as const).filter(([k]) => tiers[k]).map(([k, l]) => `${tiers[k]} ${l}`).join(' · ');
+  return (
+    <div className="panel seq-panel">
+      <div className="panel-title left" style={{ fontSize: 14 }}>{title}</div>
+      <p>
+        {how}{r1 ? `; ${r1} terminaram no 1º round` : ''}.
+        {withCtx.length > 0 && avg != null && <> Rivais: <b>{tierTxt}</b>. O rival médio estava no <b>top {Math.max(1, Math.round((1 - avg) * 100))}%</b> dos lutadores em ação na época.</>}
+        {withPred.length > 0 && <> Antes das lutas, ele era favorito em <b>{fav}</b> e azarão em <b>{dog}</b> (de {withPred.length} com previsão){withPred.length - fav - dog > 0 ? `; ${withPred.length - fav - dog} equilibradas` : ''}.</>}
+        {best.length > 0 && <> Maiores provas: {best.map((x) => `${x.opponent.name} (top ${Math.max(1, Math.round((1 - x.ctx!.pct) * 100))}%)`).join(', ')}.</>}
+        {ex > 0 && <> {ex} rival{ex > 1 ? 'is' : ''} já {ex > 1 ? 'eram campeões ou tinham disputado' : 'era campeão ou tinha disputado'} cinturão no UFC.</>}
+      </p>
     </div>
   );
 }

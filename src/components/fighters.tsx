@@ -126,6 +126,48 @@ export function FighterPicker({
 }
 
 /** Linha de luta no histórico, com estatísticas ao expandir. */
+/** papel do lutador na luta segundo a previsão feita antes dela (modelo, com o mercado quando havia linha) */
+export function roleOf(p: number): { label: string; tone: 'fav' | 'dog' | 'even' } {
+  if (p >= 0.85) return { label: 'Favorito extremo', tone: 'fav' };
+  if (p >= 0.65) return { label: 'Favorito', tone: 'fav' };
+  if (p >= 0.55) return { label: 'Leve favorito', tone: 'fav' };
+  if (p > 0.45) return { label: 'Luta equilibrada', tone: 'even' };
+  if (p > 0.35) return { label: 'Leve azarão', tone: 'dog' };
+  if (p > 0.15) return { label: 'Azarão', tone: 'dog' };
+  return { label: 'Azarão extremo', tone: 'dog' };
+}
+export function tierOf(pct: number): { label: string; tone: 'elite' | 'forte' | 'medio' | 'fraco' } {
+  const top = Math.max(1, Math.round((1 - pct) * 100));
+  if (pct >= 0.9) return { label: `Rival de elite · top ${top}%`, tone: 'elite' };
+  if (pct >= 0.7) return { label: `Rival forte · top ${top}%`, tone: 'forte' };
+  if (pct >= 0.35) return { label: 'Rival mediano', tone: 'medio' };
+  return { label: 'Rival abaixo da média', tone: 'fraco' };
+}
+
+/** o que dava para saber sobre a luta antes dela: favorito ou azarão, e quem era o rival */
+export function FightContext({ f }: { f: FightEntry }) {
+  const role = f.pred ? roleOf(f.pred.p) : null;
+  const c = f.ctx;
+  const tier = c ? tierOf(c.pct) : null;
+  const facts: string[] = [];
+  if (c) {
+    if (c.champ === 'atual') facts.push('Rival era campeão do UFC');
+    else if (c.champ === 'ex') facts.push('Rival era ex-campeão do UFC');
+    if (c.tf > 0 && c.champ !== 'atual') facts.push(`${c.tf} disputa${c.tf > 1 ? 's' : ''} de cinturão no UFC`);
+    else if (c.tf > 0) facts.push(`${c.tf} defesa${c.tf > 1 ? 's' : ''} ou disputa${c.tf > 1 ? 's' : ''} no UFC`);
+    if (c.out) facts.push(`${c.out} título${c.out > 1 ? 's' : ''} fora do UFC`);
+    facts.push(c.n === 0 ? 'Rival em estreia no UFC' : `${c.n} luta${c.n > 1 ? 's' : ''} do rival no UFC`);
+  }
+  if (!role && !tier) return null;
+  return (
+    <div className="ctx-row">
+      {role && f.pred && <span className={`ctx-chip role-${role.tone}`} title={`Chance de vitória antes da luta: ${Math.round(f.pred.p * 100)}% (${f.pred.mk ? 'modelo + odds de mercado' : 'modelo'})`}>{role.label} · {Math.round(f.pred.p * 100)}%</span>}
+      {tier && <span className={`ctx-chip tier-${tier.tone}`} title="Posição do Elo do rival entre os lutadores em ação nos 2 anos anteriores à luta">{tier.label}</span>}
+      {facts.map((t) => <span key={t} className="ctx-chip fact">{t}</span>)}
+    </div>
+  );
+}
+
 export function FightRow({ f, fighterSlug, fighterName }: { f: FightEntry; fighterSlug: string; fighterName: string }) {
   const [open, setOpen] = useState(false);
   const s = f.stats;
@@ -140,6 +182,7 @@ export function FightRow({ f, fighterSlug, fighterName }: { f: FightEntry; fight
             {f.title && <span className="chip chip-rank" style={{ marginLeft: 4 }}>{f.interim ? 'Cinturão interino' : 'Cinturão'}</span>}
           </div>
           <div className="ev">{f.event} · {fmtDate(f.date)}</div>
+          <FightContext f={f} />
         </div>
         <div className="how">
           {howShort}
