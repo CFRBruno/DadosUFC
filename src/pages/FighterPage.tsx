@@ -7,8 +7,8 @@ import { FightRow, OfficialChip, tierOf } from '../components/fighters';
 import { Avatar, CountUp, ErrorBox, Flag, Icon, Loading } from '../components/ui';
 import { useFighter } from '../lib/data';
 import { rankingUrl } from '../lib/rankingStats';
-import { cmToFtIn, divisionName, fmtDate, fmtNum, fmtPct, pctColor, recordStr } from '../lib/format';
-import type { DivisionKey } from '../shared/divisions';
+import { cmToFtIn, divisionName, fmtDate, fmtWeight, fmtNum, fmtPct, pctColor, recordStr } from '../lib/format';
+import { DIVISION_BY_KEY, type DivisionKey } from '../shared/divisions';
 import type { FighterDetail, Rates } from '../shared/types';
 
 type Tile = { key: keyof Rates; label: string; fmt: (r: Rates) => string; hint: string };
@@ -282,7 +282,7 @@ function Profile({ f }: { f: FighterDetail }) {
             {byDivision(fights).map((g, gi) => (
               <section key={`${g.division}-${gi}`} className="div-group" aria-label={divisionName(g.division)}>
                 <header className="div-head">
-                  <b>{divisionName(g.division)}</b>
+                  <b>{divisionName(g.division)}{DIVISION_BY_KEY[g.division]?.lbs ? <em>{fmtWeight(DIVISION_BY_KEY[g.division].lbs)}</em> : g.division === 'CW' ? <em>peso combinado entre os lutadores</em> : null}</b>
                   <span>{g.items.length} luta{g.items.length === 1 ? '' : 's'} · {g.span}</span>
                 </header>
                 {g.items.map((x) => <FightRow key={x.id} f={x} fighterSlug={f.slug} fighterName={f.name} />)}
