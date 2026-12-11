@@ -8,6 +8,7 @@ import { Avatar, CountUp, ErrorBox, Flag, Icon, Loading } from '../components/ui
 import { useFighter } from '../lib/data';
 import { rankingUrl } from '../lib/rankingStats';
 import { cmToFtIn, divisionName, fmtDate, fmtNum, fmtPct, pctColor, recordStr } from '../lib/format';
+import type { DivisionKey } from '../shared/divisions';
 import type { FighterDetail, Rates } from '../shared/types';
 
 type Tile = { key: keyof Rates; label: string; fmt: (r: Rates) => string; hint: string };
@@ -259,6 +260,11 @@ function Profile({ f }: { f: FighterDetail }) {
             <h2>Histórico no UFC</h2>
             <span className="note">{f.fights.length} lutas</span>
           </div>
+          {divisionCounts(f.fights).length > 1 && (
+            <div className="div-summary" aria-label="Lutas por categoria de peso">
+              {divisionCounts(f.fights).map((d) => <span key={d.division} className="chip">{divisionName(d.division)} <b>{d.n}</b></span>)}
+            </div>
+          )}
           <div className="filters">
             <div className="seg" role="group" aria-label="Resultado">
               {([['', 'Todas'], ['W', 'Vitórias'], ['L', 'Derrotas']] as const).map(([v, l]) => (
@@ -272,13 +278,42 @@ function Profile({ f }: { f: FighterDetail }) {
             </div>
           </div>
           <div className="fight-list">
-            {fights.map((x) => <FightRow key={x.id} f={x} fighterSlug={f.slug} fighterName={f.name} />)}
+            {byDivision(fights).map((g, gi) => (
+              <section key={`${g.division}-${gi}`} className="div-group" aria-label={divisionName(g.division)}>
+                <header className="div-head">
+                  <b>{divisionName(g.division)}</b>
+                  <span>{g.items.length} luta{g.items.length === 1 ? '' : 's'} · {g.span}</span>
+                </header>
+                {g.items.map((x) => <FightRow key={x.id} f={x} fighterSlug={f.slug} fighterName={f.name} />)}
+              </section>
+            ))}
             {fights.length === 0 && <div className="empty">Nenhuma luta com esse filtro.</div>}
           </div>
         </>
       )}
     </div>
   );
+}
+
+/** agrupa lutas seguidas na mesma categoria, mantendo a ordem da lista */
+function byDivision(list: FighterDetail['fights']) {
+  const groups: { division: DivisionKey; items: FighterDetail['fights']; span: string }[] = [];
+  for (const x of list) {
+    const g = groups[groups.length - 1];
+    if (g && g.division === x.division) g.items.push(x);
+    else groups.push({ division: x.division, items: [x], span: '' });
+  }
+  for (const g of groups) {
+    const ys = g.items.map((x) => x.date.slice(0, 4)).sort();
+    g.span = ys[0] === ys[ys.length - 1] ? ys[0] : `${ys[0]}–${ys[ys.length - 1]}`;
+  }
+  return groups;
+}
+/** total de lutas em cada categoria, da mais usada para a menos usada */
+function divisionCounts(list: FighterDetail['fights']) {
+  const m = new Map<DivisionKey, number>();
+  for (const x of list) m.set(x.division, (m.get(x.division) ?? 0) + 1);
+  return [...m.entries()].map(([division, n]) => ({ division, n })).sort((a, b) => b.n - a.n);
 }
 
 const METHOD_PT: Record<string, string> = { KO: 'nocaute', SUB: 'finalização', DEC: 'decisão' };
