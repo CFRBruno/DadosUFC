@@ -35,7 +35,7 @@ export default function EventForecast({ ev, byId }: { ev: EventInfo; byId: Map<s
   if (!rows) return <Loading label="Calculando as previsões do card…" />;
   return (
     <div className="forecast">
-      <SegGroups items={rows} seg={(r) => r.b.seg} render={({ b, an }, i) => {
+      <SegGroups items={rows} seg={(r) => r.b.seg} times={ev.times} render={({ b, an }, i) => {
         const fa = b.a.id ? byId.get(b.a.id) : undefined, fb = b.b.id ? byId.get(b.b.id) : undefined;
         const label = b.order === 0 ? 'Luta principal' : b.title ? 'Cinturão' : null;
         return (

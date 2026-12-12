@@ -8,7 +8,7 @@ import { eventScore } from '../lib/hits';
 import { ErrorBox, LiveDot, Loading } from '../components/ui';
 import { currentBout, pairKey, useLive } from '../lib/live';
 import { useEvents, useFighters } from '../lib/data';
-import { fmtDate } from '../lib/format';
+import { fmtDate, timesLine } from '../lib/format';
 
 export default function EventPage() {
   const { id } = useParams();
@@ -54,6 +54,7 @@ export default function EventPage() {
         {liveEvents.has(ev.id.replace(/^espn-/, '')) && <div style={{ marginTop: 6 }}><LiveDot label="Evento ao vivo" /></div>}
         <h1 style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>{ev.name} <FavButton kind="events" id={ev.id} name={ev.name} className="big" /></h1>
         <p>{ev.location}{ev.source === 'manual' ? ' · card cadastrado manualmente' : ''}</p>
+        {ev.times && <p className="ev-times" title="Horários previstos (ESPN), em horário de Brasília">🕒 {timesLine(ev.times)} <small>(Brasília)</small></p>}
         {!ev.upcoming && ev.fights.length > 0 && <div style={{ marginTop: 14 }}><WatchCard fights={ev.fights} /></div>}
       </div>
       {ev.upcoming && ev.bouts.length > 0 && (
@@ -78,7 +79,7 @@ export default function EventPage() {
             ) : null;
           })()}
           {ev.upcoming
-            ? <SegGroups items={ev.bouts} seg={(b) => b.seg} render={(b, i) => <UpcomingBoutRow key={i} b={b} byId={byId} />} />
+            ? <SegGroups items={ev.bouts} seg={(b) => b.seg} times={ev.times} render={(b, i) => <UpcomingBoutRow key={i} b={b} byId={byId} />} />
             : <SegGroups items={ev.fights} seg={(f) => f.seg} render={(f) => <ResultBoutRow key={f.id} f={f} />} />}
           {ev.upcoming && ev.bouts.length === 0 && <p className="note">Card ainda não divulgado.</p>}
         </div>

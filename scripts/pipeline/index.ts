@@ -219,6 +219,16 @@ async function main() {
 
   // próximos eventos
   const upcomingEvents: EventInfo[] = [];
+  // horários previstos de cada trecho do card (ESPN guarda um horário por luta)
+  const timesOf = (evId: string): EventInfo['times'] => {
+    const e = espn.events.find((x) => 'espn-' + x.id === evId);
+    const rows = (e?.competitions ?? []).filter((c) => c.competitors.length === 2 && c.date).map((c) => ({ t: new Date(c.date).toISOString(), seg: segmentOf(c.date.slice(0, 10), c.competitors[0].athlete.displayName, c.competitors[1].athlete.displayName) }));
+    if (!rows.length) return undefined;
+    const first = (f: (r: (typeof rows)[number]) => boolean) => rows.filter(f).map((r) => r.t).sort()[0];
+    const start = rows.map((r) => r.t).sort()[0];
+    const main = first((r) => r.seg === 'main'), prelims = first((r) => r.seg === 'prelims');
+    return { start, ...(prelims ? { prelims } : {}), ...(main ? { main } : {}) };
+  };
   const nextBout = new Map<string, UpcomingBout>();
   const resolveUp = (p: { name: string; ufcstatsId: string | null; espnId?: string }) => {
     if (p.ufcstatsId && (fightsBy.has(p.ufcstatsId) || bios.has(p.ufcstatsId))) return p.ufcstatsId;
@@ -254,7 +264,7 @@ async function main() {
       if (!nextBout.has(ia)) nextBout.set(ia, bout);
       if (!nextBout.has(ib)) nextBout.set(ib, bout);
     }
-    upcomingEvents.push({ id: ev.id, name: ev.name, date: ev.date, location: ev.location, upcoming: true, fights: [], bouts, source: (ev as { source?: string }).source, ...(ev.date && ev.date < today ? { concluded: true } : {}) });
+    upcomingEvents.push({ id: ev.id, name: ev.name, date: ev.date, location: ev.location, upcoming: true, fights: [], bouts, source: (ev as { source?: string }).source, ...(timesOf(ev.id) ? { times: timesOf(ev.id) } : {}), ...(ev.date && ev.date < today ? { concluded: true } : {}) });
   }
 
   // estreantes (próximos eventos): cartel deles também

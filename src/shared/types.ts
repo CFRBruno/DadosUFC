@@ -319,6 +319,8 @@ export interface EventInfo {
   fights: EventFight[];
   bouts: UpcomingBout[];
   source?: string;
+  /** horários previstos (UTC, ISO), segundo a ESPN: primeira luta da noite, início dos preliminares "de TV" e do card principal */
+  times?: { start: string; prelims?: string; main?: string };
   /** já aconteceu, mas o UFCStats ainda não publicou as lutas (resultados vêm da ESPN) */
   concluded?: boolean;
 }

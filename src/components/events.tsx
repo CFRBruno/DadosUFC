@@ -6,13 +6,13 @@ import FavButton from './FavButton';
 import { useLive, liveOf, pairKey } from '../lib/live';
 import { FighterFlag, LiveStrip, ProspectTag } from './ui';
 import type { EventFight, FighterSummary, UpcomingBout } from '../shared/types';
-import { divisionName, recordStr } from '../lib/format';
+import { divisionName, fmtClockBR, recordStr } from '../lib/format';
 import { METHOD_LABEL } from '../shared/translate';
 import { Avatar, Icon } from './ui';
 
 type Seg = 'main' | 'prelims' | 'early';
 const SEG_RANK: Record<Seg, number> = { main: 0, prelims: 1, early: 2 };
-export const SEG_LABEL: Record<Seg, string> = { main: 'Card principal', prelims: 'Card preliminar', early: 'Preliminares iniciais' };
+export const SEG_LABEL: Record<Seg, string> = { main: 'Card principal', prelims: 'Card preliminar', early: 'Card preliminar' };
 
 /** Ordena do card principal para os preliminares (ordem original mantida dentro de cada trecho; sem trecho vai ao fim). */
 export function bySegment<T>(items: T[], seg: (x: T) => Seg | undefined): T[] {
@@ -22,7 +22,9 @@ export function bySegment<T>(items: T[], seg: (x: T) => Seg | undefined): T[] {
 }
 
 /** Agrupa por trecho do card, cada um numa caixa com contorno fino e título em destaque. */
-export function SegGroups<T>({ items, seg, render }: { items: T[]; seg: (x: T) => Seg | undefined; render: (x: T, i: number) => ReactNode }) {
+export function SegGroups<T>({ items, seg: segRaw, render, times }: { items: T[]; seg: (x: T) => Seg | undefined; render: (x: T, i: number) => ReactNode; times?: { start: string; main?: string } }) {
+  // preliminares iniciais e preliminares formam um bloco só, mantida a ordem das lutas
+  const seg = (x: T): Seg | undefined => { const s = segRaw(x); return s === 'early' ? 'prelims' : s; };
   const sorted = bySegment(items, seg);
   const groups: { seg: Seg | undefined; items: { x: T; i: number }[] }[] = [];
   sorted.forEach((x, i) => {
@@ -35,7 +37,7 @@ export function SegGroups<T>({ items, seg, render }: { items: T[]; seg: (x: T) =
     <div className="seg-groups">
       {groups.map((g, gi) => (
         <section key={gi} className={`seg-box${g.seg ? ' seg-' + g.seg : ''}`}>
-          {g.seg && <h3 className="seg-heading"><span>{SEG_LABEL[g.seg]}</span><small>{g.items.length} {g.items.length === 1 ? 'luta' : 'lutas'}</small></h3>}
+          {g.seg && <h3 className="seg-heading"><span>{SEG_LABEL[g.seg]}</span><small>{g.items.length} {g.items.length === 1 ? 'luta' : 'lutas'}{times && (g.seg === 'main' ? times.main : g.seg === 'prelims' ? times.start : null) ? ` · a partir das ${fmtClockBR((g.seg === 'main' ? times.main : times.start) as string)}` : ''}</small></h3>}
           {g.items.map(({ x, i }) => render(x, i))}
         </section>
       ))}

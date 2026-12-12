@@ -7,6 +7,7 @@ import { WatchCard } from '../components/Watch';
 import { ErrorBox, Icon, LiveDot, Loading } from '../components/ui';
 import { currentBout, liveOf, useLive } from '../lib/live';
 import { shortName } from '../lib/compare';
+import { timesLine } from '../lib/format';
 import { useEvents, useFighters } from '../lib/data';
 import type { EventInfo, FighterSummary } from '../shared/types';
 
@@ -204,6 +205,7 @@ function EventItem({ e, open, onToggle, isNext, byId }: { e: EventInfo; open: bo
           </div>
           <div className="tl-name">{e.name}</div>
           <div className="tl-sub">{[mainLine, e.location].filter(Boolean).join(' · ')}</div>
+          {e.times && <div className="tl-times">🕒 {timesLine(e.times)} <small>(Brasília)</small></div>}
         </div>
         <Icon name="chev" className="tl-chev" />
       </button>

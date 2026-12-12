@@ -63,3 +63,21 @@ export function pctColor(p: number, alpha?: number): string {
   const a = alpha != null ? ` / ${alpha}` : '';
   return p >= 50 ? `hsl(142 ${s}% 52%${a})` : `hsl(0 ${s}% 62%${a})`;
 }
+
+const TZ = 'America/Sao_Paulo';
+/** hora em Brasília (HH:MM); com "+1" quando já é outro dia em relação à referência */
+export function fmtClockBR(iso: string, ref?: string): string {
+  const d = new Date(iso);
+  const hm = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+  if (!ref) return hm;
+  const day = (x: Date) => x.toLocaleDateString('en-CA', { timeZone: TZ });
+  return day(d) === day(new Date(ref)) ? hm : `${hm} (${d.toLocaleDateString('pt-BR', { weekday: 'short', timeZone: TZ }).replace('.', '')})`;
+}
+/** "Início 19:00 · Prelims 21:00 · Principal 23:00" (horário de Brasília) */
+export function timesLine(t: { start: string; prelims?: string; main?: string } | undefined): string {
+  if (!t) return '';
+  const parts = [`Início ${fmtClockBR(t.start)}`];
+  if (t.prelims && t.prelims !== t.start) parts.push(`Prelims ${fmtClockBR(t.prelims, t.start)}`);
+  if (t.main && t.main !== t.start) parts.push(`Principal ${fmtClockBR(t.main, t.start)}`);
+  return parts.join(' · ');
+}
